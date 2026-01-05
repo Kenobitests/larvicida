@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Impacto - Mata Larvas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background-color: #fef2f2;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-2xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-red-800 mb-2">Eliminação de Larvas de Mosquito</h1>
+            <p class="text-gray-600 italic">Doses de impacto para extermínio imediato</p>
+        </div>
+
+        <!-- Ilustração SVG -->
+        <div class="card p-6 mb-6 flex justify-center items-center bg-white border-b-4 border-red-500">
+            <div class="text-center">
+                <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="15" y1="9" x2="9" y2="15"></line>
+                    <line x1="9" y1="9" x2="15" y2="15"></line>
+                </svg>
+                <p class="text-xs uppercase tracking-widest font-black mt-2 text-red-600">Ação Larvicida de Choque</p>
+            </div>
+        </div>
+
+        <!-- Formulário -->
+        <div class="card p-6">
+            <div class="mb-6">
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Volume de Água a tratar (em Litros):</label>
+                <div class="relative">
+                    <input type="number" id="litros" placeholder="Ex: 1000" class="w-full p-4 bg-gray-50 border-2 border-gray-200 rounded-xl focus:border-red-500 focus:bg-white outline-none transition-all text-lg font-bold">
+                    <span class="absolute right-4 top-4 text-gray-400 font-bold">L</span>
+                </div>
+            </div>
+
+            <button onclick="calcular()" class="w-full bg-red-600 hover:bg-red-700 text-white font-black py-4 rounded-xl shadow-lg shadow-red-200 transform active:scale-[0.98] transition-all tracking-widest uppercase">
+                Calcular Dosagem
+            </button>
+        </div>
+
+        <!-- Resultados -->
+        <div id="resultado" class="mt-8 hidden space-y-6">
+            <h2 class="text-center text-gray-500 font-bold uppercase text-sm tracking-widest">Opções de Tratamento:</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Card Cloro -->
+                <div class="card p-6 border-t-8 border-blue-600">
+                    <h3 class="text-blue-900 font-bold text-lg mb-1">Cloro em Pó</h3>
+                    <p class="text-[10px] text-gray-500 mb-4 uppercase font-bold tracking-tight">Hipoclorito de Cálcio</p>
+                    <div id="res-cloro" class="text-3xl font-black text-gray-900">--</div>
+                </div>
+
+                <!-- Card Qboa -->
+                <div class="card p-6 border-t-8 border-green-600">
+                    <h3 class="text-green-900 font-bold text-lg mb-1">Qboa / Água Sanitária</h3>
+                    <p class="text-[10px] text-gray-500 mb-4 uppercase font-bold tracking-tight">Hipoclorito de Sódio (2.0 a 2.5%)</p>
+                    <div id="res-qboa" class="text-3xl font-black text-gray-900">--</div>
+                </div>
+            </div>
+
+            <!-- Gráfico de Estimativa -->
+            <div class="card p-6">
+                <h3 class="text-gray-800 font-bold text-center mb-4 italic text-sm">Estimativa de Eficácia (Mortalidade x Tempo)</h3>
+                <div class="relative h-64">
+                    <canvas id="graficoEficacia"></canvas>
+                </div>
+                <p class="text-[10px] text-center text-gray-400 mt-2 italic">*Estimativa baseada em aplicação de dose de choque em água estagnada.</p>
+            </div>
+
+            <!-- Aviso -->
+            <div class="p-4 rounded-xl bg-red-100 border border-red-200 text-red-800">
+                <p class="text-[11px] leading-relaxed font-semibold">
+                    <strong>IMPORTANTE:</strong> Estas são doses de choque para matar larvas. A água apresentará cheiro forte de cloro. Para Qboa, a literatura indica 2 Litros para cada 1.000 Litros de água. Para cloro em pó, utiliza-se 20g para cada 1.000 Litros.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let myChart = null;
+
+        function initChart() {
+            const ctx = document.getElementById('graficoEficacia').getContext('2d');
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['0h', '1h', '2h', '4h', '6h', '12h', '24h'],
+                    datasets: [{
+                        label: '% de Larvas Eliminadas',
+                        data: [0, 45, 75, 92, 98, 100, 100],
+                        borderColor: '#dc2626',
+                        backgroundColor: 'rgba(220, 38, 38, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#dc2626'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) { return value + '%'; }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function calcular() {
+            const litros = parseFloat(document.getElementById('litros').value);
+            const resDiv = document.getElementById('resultado');
+            const resCloro = document.getElementById('res-cloro');
+            const resQboa = document.getElementById('res-qboa');
+
+            if (!litros || litros <= 0) {
+                alert("Por favor, insira o volume em litros.");
+                return;
+            }
+
+            resDiv.classList.remove('hidden');
+
+            // Cálculos baseados na literatura de impacto:
+            // Cloro em Pó: 20g por 1000L (0.02g por litro)
+            // Qboa: 2000ml (2 Litros) por 1000L (0.002L por litro)
+            
+            let doseCloro = (litros * 0.02).toFixed(1);
+            let doseQboaL = (litros * 0.002).toFixed(2);
+
+            resCloro.innerHTML = `${doseCloro}g`;
+            
+            if (doseQboaL < 1) {
+                let doseQboaML = (litros * 2).toFixed(0);
+                resQboa.innerHTML = `${doseQboaML}ml`;
+            } else {
+                resQboa.innerHTML = `${doseQboaL}L`;
+            }
+
+            // Inicializa ou atualiza o gráfico
+            if (!myChart) {
+                initChart();
+            } else {
+                myChart.update();
+            }
+        }
+    </script>
+</body>
+</html>
